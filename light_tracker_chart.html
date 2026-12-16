@@ -39,7 +39,9 @@ const lightChart = new Chart(document.getElementById("lightChart"), {
   type: "line",
   data: { labels: [], datasets: [
     { label: "Light Left", data: [], borderColor: "#2e86de", borderWidth: 2, pointRadius: 0, tension: 0.2 },
-    { label: "Light Right", data: [], borderColor: "#e67e22", borderWidth: 2, pointRadius: 0, tension: 0.2 }
+    { label: "Light Right", data: [], borderColor: "#e67e22", borderWidth: 2, pointRadius: 0, tension: 0.2 },
+    { label: "Left Raw", data: [], borderColor: "rgba(46,134,222,0.35)", borderWidth: 1, pointRadius: 0, tension: 0 },
+    { label: "Right Raw", data: [], borderColor: "rgba(230,126,34,0.35)", borderWidth: 1, pointRadius: 0, tension: 0 }
   ]},
   options: {
     animation: false, maintainAspectRatio: false,
@@ -64,7 +66,7 @@ const diffChart = new Chart(document.getElementById("diffChart"), {
   }
 });
 
-let latest = { left: null, right: null, diff: null };
+let latest = { left: null, right: null, leftRaw: null, rightRaw: null, diff: null };
 
 function timeLabel() {
   const d = new Date();
@@ -106,11 +108,13 @@ client.on("message", (topic, payload) => {
   else if (name === "command/threshold_stop") stopThreshold.value = value;
   else if (name === "light_left") latest.left = value;
   else if (name === "light_right") latest.right = value;
+  else if (name === "light_left_raw") latest.leftRaw = value;
+  else if (name === "light_right_raw") latest.rightRaw = value;
   else if (name === "light_difference") {
     latest.diff = value;
     pushPoint(diffChart, [value, startThreshold.value, -startThreshold.value, stopThreshold.value, -stopThreshold.value]);
     if (latest.left !== null && latest.right !== null) {
-      pushPoint(lightChart, [latest.left, latest.right]);
+      pushPoint(lightChart, [latest.left, latest.right, latest.leftRaw, latest.rightRaw]);
     }
     document.getElementById("last").textContent = "อัปเดต " + timeLabel();
   }
