@@ -20,6 +20,7 @@
 <div class="wrap">
   <div class="bar">
     <span><span id="dot" class="dot"></span><span id="state">กำลังเชื่อมต่อ...</span></span>
+    <span id="info">-</span>
     <span id="last">-</span>
   </div>
   <div class="charts">
@@ -34,6 +35,9 @@ const MAX_POINTS = 120;
 
 const startThreshold = { value: 0.10 };
 const stopThreshold = { value: 0.04 };
+let effSeen = false;
+let noise = null;
+let adaptive = "-";
 
 const lightChart = new Chart(document.getElementById("lightChart"), {
   type: "line",
@@ -68,6 +72,11 @@ const diffChart = new Chart(document.getElementById("diffChart"), {
 
 let latest = { left: null, right: null, leftRaw: null, rightRaw: null, diff: null };
 
+function updateInfo() {
+  const n = noise === null ? "-" : noise.toFixed(4);
+  document.getElementById("info").textContent = "Adaptive: " + adaptive + " | noise σ = " + n + " | Start = " + startThreshold.value.toFixed(3) + " | Stop = " + stopThreshold.value.toFixed(3);
+}
+
 function timeLabel() {
   const d = new Date();
   return d.toLocaleTimeString("th-TH", { hour12: false });
@@ -101,11 +110,20 @@ client.on("close", () => {
 
 client.on("message", (topic, payload) => {
   const name = topic.replace(BASE, "");
-  const value = parseFloat(payload.toString());
+  const text = payload.toString();
+  if (name === "adaptive_status") {
+    adaptive = text;
+    updateInfo();
+    return;
+  }
+  const value = parseFloat(text);
   if (Number.isNaN(value)) return;
 
-  if (name === "command/threshold_start") startThreshold.value = value;
-  else if (name === "command/threshold_stop") stopThreshold.value = value;
+  if (name === "threshold_start_eff") { startThreshold.value = value; effSeen = true; }
+  else if (name === "threshold_stop_eff") { stopThreshold.value = value; effSeen = true; }
+  else if (name === "noise_level") { noise = value; updateInfo(); }
+  else if (name === "command/threshold_start" && !effSeen) startThreshold.value = value;
+  else if (name === "command/threshold_stop" && !effSeen) stopThreshold.value = value;
   else if (name === "light_left") latest.left = value;
   else if (name === "light_right") latest.right = value;
   else if (name === "light_left_raw") latest.leftRaw = value;
